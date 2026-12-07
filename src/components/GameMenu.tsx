@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FUEL_CELLS, SHIP_TIERS, formatTierMultiplier } from '../game/tiers';
 import { formatBoost, TIER_BOOSTS } from '../game/spawnSchedule';
 import { formatMoney, formatMultiplier } from '../game/money';
@@ -173,10 +173,18 @@ function MyBetsView({ state, actions }: { state: GameState; actions: GameActions
 /** Burger menu — Paytable root view + drill-down sub-views (How To Play, Rules, Fairness, Limits, My Bets). */
 export function GameMenu({ state, actions }: { state: GameState; actions: GameActions }) {
   const [view, setView] = useState<View>('root');
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // Root and sub-views share one scrolling panel, so React keeps its scrollTop.
+  // The nav links sit below the ship classes and fuel cells, so without this a
+  // sub-view opens scrolled halfway down with its Back button and heading out of sight.
+  useLayoutEffect(() => {
+    if (panelRef.current) panelRef.current.scrollTop = 0;
+  }, [view]);
 
   if (view !== 'root') {
     return (
-      <div className="legend-panel glass">
+      <div ref={panelRef} className="legend-panel glass">
         <div className="menu-view-header">
           <button className="menu-back-btn" onClick={() => setView('root')}>← Back</button>
           <span className="menu-view-title">{VIEW_TITLES[view]}</span>
@@ -191,7 +199,7 @@ export function GameMenu({ state, actions }: { state: GameState; actions: GameAc
   }
 
   return (
-    <div className="legend-panel glass">
+    <div ref={panelRef} className="legend-panel glass">
       <h2 className="legend-title">Ship Classes</h2>
       <div className="legend-rows">
         {SHIP_TIERS.slice(1).map((tier) => (
